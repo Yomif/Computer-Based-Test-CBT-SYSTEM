@@ -1,0 +1,180 @@
+{% extends "base.html" %}
+{% block title %}Instructor Dashboard — CDT{% endblock %}
+{% block body_class %}app-page instructor-page{% endblock %}
+
+{% block content %}
+<nav class="topbar">
+    <div class="topbar-left">
+        <div class="nav-logo">
+            <svg width="36" height="36" viewBox="0 0 64 64">
+                <circle cx="32" cy="32" r="32" fill="#1a3a6c"/>
+                <text x="32" y="36" text-anchor="middle" fill="white" font-size="14" font-weight="bold" font-family="serif">CDT</text>
+            </svg>
+            <span>Instructor Panel</span>
+        </div>
+    </div>
+    <div class="topbar-right">
+        <a href="{{ url_for('instructor.students') }}" class="btn btn-outline btn-sm">👥 Students</a>
+        <a href="{{ url_for('instructor.upload_exam') }}" class="btn btn-primary btn-sm">＋ Upload Exam</a>
+        <a href="{{ url_for('instructor.export_excel') }}" class="btn btn-excel btn-sm">⬇ Download Results</a>
+        <a href="{{ url_for('auth.logout') }}" class="btn btn-outline btn-sm">Log Out</a>
+    </div>
+</nav>
+
+<main class="dashboard-main">
+    <div class="dashboard-header">
+        <h1>Instructor Dashboard</h1>
+        <p class="subtitle">Manage exams and monitor student performance</p>
+    </div>
+
+    <!-- Stat cards -->
+    <div class="info-grid">
+        <div class="info-card accent-blue">
+            <div class="info-card-icon">📋</div>
+            <div>
+                <div class="info-card-label">Active Exam</div>
+                <div class="info-card-value">{{ active_exam.title if active_exam else 'None' }}</div>
+            </div>
+        </div>
+        <div class="info-card accent-green">
+            <div class="info-card-icon">⏱</div>
+            <div>
+                <div class="info-card-label">Time Limit</div>
+                <div class="info-card-value">{{ active_exam.time_limit_minutes ~ ' min' if active_exam else '—' }}</div>
+            </div>
+        </div>
+        <div class="info-card accent-yellow">
+            <div class="info-card-icon">👥</div>
+            <div>
+                <div class="info-card-label">Classes</div>
+                <div class="info-card-value">{{ class_summary|length }}</div>
+            </div>
+        </div>
+        <div class="info-card accent-purple">
+            <div class="info-card-icon">✅</div>
+            <div>
+                <div class="info-card-label">Total Submissions</div>
+                <div class="info-card-value">{{ recent_attempts|length }}</div>
+            </div>
+        </div>
+    </div>
+
+    {% if not active_exam %}
+    <div class="alert alert-info" style="margin-bottom:24px;">
+        No active exam. <a href="{{ url_for('instructor.upload_exam') }}">Upload one now →</a>
+    </div>
+    {% endif %}
+
+    <!-- Class Summary -->
+    {% if class_summary %}
+    <section class="section-card">
+        <div class="section-header">
+            <h2>📊 Results by Class</h2>
+            <a href="{{ url_for('instructor.export_excel') }}" class="btn btn-excel btn-sm">
+                ⬇ Download Excel Report
+            </a>
+        </div>
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Class</th>
+                    <th>Students Registered</th>
+                    <th>Submitted</th>
+                    <th>Pending</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for cls, data in class_summary.items()|sort %}
+                <tr>
+                    <td><strong>{{ cls }}</strong></td>
+                    <td>{{ data.count }}</td>
+                    <td><span class="score-badge pass">{{ data.submitted }}</span></td>
+                    <td><span class="score-badge {% if data.count - data.submitted > 0 %}fail{% else %}pass{% endif %}">
+                        {{ data.count - data.submitted }}
+                    </span></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </section>
+    {% endif %}
+
+    <!-- Exam List -->
+    <section class="section-card">
+        <div class="section-header">
+            <h2>All Exams</h2>
+            <a href="{{ url_for('instructor.upload_exam') }}" class="btn btn-primary btn-sm">＋ New Exam</a>
+        </div>
+        {% if all_exams %}
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Title</th>
+                    <th>Questions</th>
+                    <th>Time Limit</th>
+                    <th>Created</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for exam in all_exams %}
+                <tr>
+                    <td><strong>{{ exam.title }}</strong></td>
+                    <td>{{ exam.question_count() }}</td>
+                    <td>{{ exam.time_limit_minutes }} min</td>
+                    <td>{{ exam.created_at.strftime('%d %b %Y') }}</td>
+                    <td><span class="status-pill {% if exam.is_active %}active{% else %}inactive{% endif %}">
+                        {{ 'Active' if exam.is_active else 'Inactive' }}
+                    </span></td>
+                    <td>
+                        <a href="{{ url_for('instructor.toggle_exam', exam_id=exam.id) }}"
+                           class="btn btn-sm {% if exam.is_active %}btn-outline{% else %}btn-primary{% endif %}">
+                            {{ 'Deactivate' if exam.is_active else 'Activate' }}
+                        </a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <p class="empty-msg">No exams yet. <a href="{{ url_for('instructor.upload_exam') }}">Create the first one.</a></p>
+        {% endif %}
+    </section>
+
+    <!-- Recent Submissions -->
+    <section class="section-card">
+        <div class="section-header">
+            <h2>Recent Submissions</h2>
+            <a href="{{ url_for('instructor.export_excel') }}" class="btn btn-excel btn-sm">⬇ Export Excel</a>
+        </div>
+        {% if recent_attempts %}
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Student</th>
+                    <th>Class</th>
+                    <th>Score</th>
+                    <th>Percentage</th>
+                    <th>Submitted At</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for attempt in recent_attempts %}
+                {% set pct = (attempt.score / attempt.total_questions * 100)|round|int if attempt.total_questions > 0 else 0 %}
+                <tr>
+                    <td>{{ attempt.student.full_name }}</td>
+                    <td><span class="class-tag">{{ attempt.student.class_name or '—' }}</span></td>
+                    <td>{{ attempt.score }}/{{ attempt.total_questions }}</td>
+                    <td><span class="score-badge {% if pct >= 70 %}pass{% elif pct >= 50 %}average{% else %}fail{% endif %}">{{ pct }}%</span></td>
+                    <td>{{ attempt.submitted_at.strftime('%d %b %Y %H:%M') if attempt.submitted_at else '—' }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <p class="empty-msg">No submissions yet.</p>
+        {% endif %}
+    </section>
+</main>
+{% endblock %}

@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+{% block title %}Create Account — CDT Examination System{% endblock %}
+{% block body_class %}auth-page{% endblock %}
+
+{% block content %}
+<div class="auth-bg">
+    <div class="auth-overlay"></div>
+
+    <div class="auth-card">
+        <div class="school-logo-wrap">
+            <div class="school-logo">
+                <svg width="64" height="64" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <circle cx="32" cy="32" r="32" fill="#1a3a6c"/>
+                    <path d="M32 12 L52 24 L52 40 L32 52 L12 40 L12 24 Z" fill="none" stroke="#f4c430" stroke-width="2"/>
+                    <text x="32" y="36" text-anchor="middle" fill="white" font-size="14" font-weight="bold" font-family="serif">CDT</text>
+                </svg>
+            </div>
+            <div class="school-name">
+                <span class="school-title">CDT Examination Portal</span>
+                <span class="school-sub">Computer-Based Testing System</span>
+            </div>
+        </div>
+
+        <h2 class="auth-heading">Create Your Account</h2>
+
+        {% if error %}
+        <div class="alert alert-error"><span class="alert-icon">⚠</span> {{ error }}</div>
+        {% endif %}
+        {% if success %}
+        <div class="alert alert-success">
+            <span class="alert-icon">✓</span> {{ success }}
+            <a href="{{ url_for('auth.login') }}">Click here to sign in</a>
+        </div>
+        {% endif %}
+
+        <form method="POST" action="{{ url_for('auth.register') }}" class="auth-form">
+            <div class="form-group">
+                <label for="full_name">Full Name</label>
+                <input type="text" id="full_name" name="full_name"
+                       placeholder="Your full name" required>
+            </div>
+            <div class="form-group">
+                <label for="email">Email Address</label>
+                <input type="email" id="email" name="email"
+                       placeholder="yourname@school.com" required autocomplete="email">
+            </div>
+            <div class="form-group">
+                <label for="class_name">Your Class</label>
+                <select id="class_name" name="class_name" required>
+                    <option value="" disabled selected>— Select your class —</option>
+                    <option value="JSS 1">JSS 1</option>
+                    <option value="JSS 2">JSS 2</option>
+                    <option value="JSS 3">JSS 3</option>
+                    <option value="SS 1">SS 1</option>
+                    <option value="SS 2">SS 2</option>
+                    <option value="SS 3">SS 3</option>
+                    <option value="Year 1">Year 1</option>
+                    <option value="Year 2">Year 2</option>
+                    <option value="Year 3">Year 3</option>
+                    <option value="Grade 7">Grade 7</option>
+                    <option value="Grade 8">Grade 8</option>
+                    <option value="Grade 9">Grade 9</option>
+                    <option value="Grade 10">Grade 10</option>
+                    <option value="Grade 11">Grade 11</option>
+                    <option value="Grade 12">Grade 12</option>
+                    <option value="Other">Other</option>
+                </select>
+            </div>
+            <div class="form-group" id="other-class-group" style="display:none;">
+                <label for="class_name_other">Specify Your Class</label>
+                <input type="text" id="class_name_other" placeholder="e.g. Form 4B">
+            </div>
+            <div class="form-group">
+                <label for="password">Password</label>
+                <div class="password-wrap">
+                    <input type="password" id="password" name="password"
+                           placeholder="At least 6 characters" required>
+                    <button type="button" class="toggle-pw" onclick="togglePassword('password', this)">👁</button>
+                </div>
+            </div>
+            <div class="form-group">
+                <label for="confirm_password">Confirm Password</label>
+                <div class="password-wrap">
+                    <input type="password" id="confirm_password" name="confirm_password"
+                           placeholder="Repeat your password" required>
+                    <button type="button" class="toggle-pw" onclick="togglePassword('confirm_password', this)">👁</button>
+                </div>
+            </div>
+            <button type="submit" class="btn btn-primary btn-full">Create Account</button>
+        </form>
+
+        <p class="auth-switch">
+            Already have an account? <a href="{{ url_for('auth.login') }}">Sign in</a>
+        </p>
+    </div>
+</div>
+
+<script>
+// Handle "Other" class option — swap select value with typed input
+const classSelect = document.getElementById('class_name');
+const otherGroup = document.getElementById('other-class-group');
+const otherInput = document.getElementById('class_name_other');
+
+classSelect.addEventListener('change', function () {
+    if (this.value === 'Other') {
+        otherGroup.style.display = 'block';
+        otherInput.required = true;
+    } else {
+        otherGroup.style.display = 'none';
+        otherInput.required = false;
+    }
+});
+
+// Before submit: if Other was chosen, replace select value with typed text
+document.querySelector('form').addEventListener('submit', function (e) {
+    if (classSelect.value === 'Other' && otherInput.value.trim()) {
+        // Create a hidden input to send the custom value
+        const hidden = document.createElement('input');
+        hidden.type = 'hidden';
+        hidden.name = 'class_name';
+        hidden.value = otherInput.value.trim();
+        // Remove the select's name so it doesn't conflict
+        classSelect.removeAttribute('name');
+        this.appendChild(hidden);
+    }
+});
+</script>
+{% endblock %}

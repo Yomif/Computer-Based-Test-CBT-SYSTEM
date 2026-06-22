@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% block title %}Exam Submitted — CDT{% endblock %}
+{% block body_class %}results-page{% endblock %}
+
+{% block content %}
+<div class="results-container">
+
+    <!-- Congratulations Banner -->
+    <div class="congrats-banner">
+        <div class="confetti-wrap" id="confetti"></div>
+        <div class="congrats-icon">🎉</div>
+        <h1>Congratulations!</h1>
+        <p class="congrats-sub">You have successfully submitted your exam, <strong>{{ user_name }}</strong>.</p>
+    </div>
+
+    <!-- Score Card -->
+    <div class="score-card">
+        <div class="score-circle {% if percentage >= 50 %}pass{% else %}fail{% endif %}">
+            <span class="score-pct">{{ percentage }}%</span>
+            <span class="score-grade">{% if percentage >= 70 %}Pass{% elif percentage >= 50 %}Average{% else %}Below Pass{% endif %}</span>
+        </div>
+        <div class="score-details">
+            <div class="score-stat">
+                <span class="score-num correct">{{ score }}</span>
+                <span class="score-lbl">Correct</span>
+            </div>
+            <div class="score-divider"></div>
+            <div class="score-stat">
+                <span class="score-num wrong">{{ total - score }}</span>
+                <span class="score-lbl">Wrong</span>
+            </div>
+            <div class="score-divider"></div>
+            <div class="score-stat">
+                <span class="score-num total">{{ total }}</span>
+                <span class="score-lbl">Total</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Answer Review -->
+    {% if results %}
+    <div class="review-section">
+        <h2>📋 Answer Review</h2>
+        <div class="review-list">
+            {% for r in results %}
+            <div class="review-item {% if r.is_correct %}correct{% else %}incorrect{% endif %}">
+                <div class="review-header">
+                    <span class="review-qnum">Q{{ r.number }}</span>
+                    <span class="review-status">{% if r.is_correct %}✓ Correct{% else %}✗ Wrong{% endif %}</span>
+                </div>
+                <p class="review-qtext">{{ r.text }}</p>
+                <div class="review-options">
+                    {% for opt in r.options %}
+                    <div class="review-opt
+                        {% if loop.index0 == r.correct %}opt-correct{% endif %}
+                        {% if loop.index0 == r.submitted and not r.is_correct %}opt-wrong{% endif %}">
+                        <span class="opt-letter">{{ ['A','B','C','D'][loop.index0] }}</span>
+                        <span>{{ opt }}</span>
+                        {% if loop.index0 == r.correct %}<span class="opt-mark">✓ Correct Answer</span>{% endif %}
+                        {% if loop.index0 == r.submitted and not r.is_correct %}<span class="opt-mark wrong-mark">✗ Your Answer</span>{% endif %}
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Logout Button -->
+    <div class="results-actions">
+        <p class="results-note">Your results have been recorded. You may now log out.</p>
+        <a href="{{ url_for('auth.logout') }}" class="btn btn-logout">
+            🔒 Log Out
+        </a>
+    </div>
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Simple confetti animation
+    function spawnConfetti() {
+        const container = document.getElementById('confetti');
+        const colors = ['#f4c430','#1a3a6c','#2ecc71','#e74c3c','#9b59b6','#3498db'];
+        for (let i = 0; i < 80; i++) {
+            const piece = document.createElement('div');
+            piece.className = 'confetti-piece';
+            piece.style.cssText = `
+                left: ${Math.random() * 100}%;
+                background: ${colors[Math.floor(Math.random() * colors.length)]};
+                animation-delay: ${Math.random() * 2}s;
+                animation-duration: ${2 + Math.random() * 2}s;
+                width: ${6 + Math.random() * 8}px;
+                height: ${6 + Math.random() * 8}px;
+                border-radius: ${Math.random() > 0.5 ? '50%' : '2px'};
+            `;
+            container.appendChild(piece);
+        }
+    }
+    spawnConfetti();
+</script>
+{% endblock %}

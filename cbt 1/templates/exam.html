@@ -1,0 +1,191 @@
+{% extends "base.html" %}
+{% block title %}Exam In Progress — CDT{% endblock %}
+{% block body_class %}exam-page{% endblock %}
+
+{% block extra_css %}
+<style>
+    body { margin: 0; padding: 0; }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Sticky Exam Header with Timer -->
+<header class="exam-header">
+    <div class="exam-header-left">
+        <div class="exam-header-logo">
+            <svg width="30" height="30" viewBox="0 0 64 64">
+                <circle cx="32" cy="32" r="32" fill="#1a3a6c"/>
+                <text x="32" y="36" text-anchor="middle" fill="white" font-size="14" font-weight="bold" font-family="serif">CDT</text>
+            </svg>
+        </div>
+        <div>
+            <div class="exam-name">{{ exam.title }}</div>
+            <div class="exam-progress-label">
+                <span id="answered-count">0</span> of {{ questions|length }} answered
+            </div>
+        </div>
+    </div>
+    <div class="timer-wrap" id="timer-wrap">
+        <div class="timer-icon">⏱</div>
+        <div>
+            <div class="timer-label">Time Remaining</div>
+            <div class="timer-display" id="timer">--:--</div>
+        </div>
+    </div>
+</header>
+
+<!-- Progress Bar -->
+<div class="progress-bar-wrap">
+    <div class="progress-bar" id="progress-bar" style="width: 0%"></div>
+</div>
+
+<!-- Question Form -->
+<form method="POST" action="{{ url_for('exam.submit_exam') }}" id="exam-form">
+    <div class="questions-container">
+
+        {% for q in questions %}
+        <div class="question-card" id="qcard-{{ q.number }}">
+            <div class="question-header">
+                <span class="q-number">Question {{ q.number }}</span>
+                <span class="q-badge" id="badge-{{ q.number }}">Unanswered</span>
+            </div>
+            <p class="q-text">{{ q.text }}</p>
+            <div class="options-list">
+                {% for option in q.options %}
+                <label class="option-label" id="opt-{{ q.number }}-{{ loop.index0 }}">
+                    <input type="radio" name="q{{ q.number }}" value="{{ loop.index0 }}"
+                           onchange="markAnswered({{ q.number }}, {{ loop.index0 }})">
+                    <span class="option-letter">{{ ['A','B','C','D'][loop.index0] }}</span>
+                    <span class="option-text">{{ option }}</span>
+                </label>
+                {% endfor %}
+            </div>
+        </div>
+        {% endfor %}
+
+    </div>
+
+    <!-- Submit Section -->
+    <div class="submit-section">
+        <div class="submit-info">
+            <span id="final-count">0</span> of {{ questions|length }} questions answered
+        </div>
+        <button type="button" class="btn btn-submit" onclick="confirmSubmit()">
+            ✅ Submit Exam
+        </button>
+    </div>
+</form>
+
+<!-- Time Up Modal -->
+<div class="modal-overlay" id="timeup-modal" style="display:none;">
+    <div class="modal-box">
+        <div class="modal-icon">⏰</div>
+        <h2>Time's Up!</h2>
+        <p>Your time has expired. Your answers are being submitted automatically.</p>
+        <div class="modal-spinner"></div>
+    </div>
+</div>
+
+<!-- Submit Confirm Modal -->
+<div class="modal-overlay" id="confirm-modal" style="display:none;">
+    <div class="modal-box">
+        <h2>Submit Exam?</h2>
+        <p id="confirm-msg">Are you sure you want to submit?</p>
+        <div class="modal-actions">
+            <button class="btn btn-outline" onclick="closeConfirm()">Go Back</button>
+            <button class="btn btn-primary" onclick="doSubmit()">Yes, Submit</button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const TIME_LIMIT = {{ time_limit_seconds }};
+    const TOTAL_QUESTIONS = {{ questions|length }};
+    let answeredQuestions = new Set();
+    let timerInterval;
+    let timeLeft = TIME_LIMIT;
+
+    // ── Timer ──────────────────────────────────────────────
+    function formatTime(seconds) {
+        const m = Math.floor(seconds / 60);
+        const s = seconds % 60;
+        return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+    }
+
+    function startTimer() {
+        document.getElementById('timer').textContent = formatTime(timeLeft);
+        timerInterval = setInterval(() => {
+            timeLeft--;
+            document.getElementById('timer').textContent = formatTime(timeLeft);
+
+            // Turn orange under 5 minutes
+            if (timeLeft <= 300) {
+                document.getElementById('timer-wrap').classList.add('timer-warning');
+            }
+            // Turn red under 1 minute
+            if (timeLeft <= 60) {
+                document.getElementById('timer-wrap').classList.add('timer-critical');
+            }
+            if (timeLeft <= 0) {
+                clearInterval(timerInterval);
+                autoSubmit();
+            }
+        }, 1000);
+    }
+
+    function autoSubmit() {
+        document.getElementById('timeup-modal').style.display = 'flex';
+        setTimeout(() => document.getElementById('exam-form').submit(), 2500);
+    }
+
+    // ── Answer tracking ────────────────────────────────────
+    function markAnswered(qNumber, optIndex) {
+        answeredQuestions.add(qNumber);
+        const badge = document.getElementById('badge-' + qNumber);
+        badge.textContent = 'Answered';
+        badge.classList.add('answered');
+
+        // Highlight selected option
+        const card = document.getElementById('qcard-' + qNumber);
+        card.querySelectorAll('.option-label').forEach(l => l.classList.remove('selected'));
+        document.getElementById('opt-' + qNumber + '-' + optIndex).classList.add('selected');
+
+        updateProgress();
+    }
+
+    function updateProgress() {
+        const count = answeredQuestions.size;
+        document.getElementById('answered-count').textContent = count;
+        document.getElementById('final-count').textContent = count;
+        const pct = (count / TOTAL_QUESTIONS) * 100;
+        document.getElementById('progress-bar').style.width = pct + '%';
+    }
+
+    // ── Submit ─────────────────────────────────────────────
+    function confirmSubmit() {
+        const unanswered = TOTAL_QUESTIONS - answeredQuestions.size;
+        const msg = unanswered > 0
+            ? `You have ${unanswered} unanswered question(s). Do you still want to submit?`
+            : `All ${TOTAL_QUESTIONS} questions answered. Ready to submit?`;
+        document.getElementById('confirm-msg').textContent = msg;
+        document.getElementById('confirm-modal').style.display = 'flex';
+    }
+
+    function closeConfirm() {
+        document.getElementById('confirm-modal').style.display = 'none';
+    }
+
+    function doSubmit() {
+        clearInterval(timerInterval);
+        document.getElementById('exam-form').submit();
+    }
+
+    // Prevent accidental navigation
+    window.onbeforeunload = () => 'Are you sure you want to leave? Your progress will be lost.';
+    document.getElementById('exam-form').onsubmit = () => { window.onbeforeunload = null; };
+
+    startTimer();
+</script>
+{% endblock %}

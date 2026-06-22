@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block title %}Students — CDT{% endblock %}
+{% block body_class %}app-page instructor-page{% endblock %}
+
+{% block content %}
+<nav class="topbar">
+    <div class="topbar-left">
+        <div class="nav-logo">
+            <svg width="36" height="36" viewBox="0 0 64 64">
+                <circle cx="32" cy="32" r="32" fill="#1a3a6c"/>
+                <text x="32" y="36" text-anchor="middle" fill="white" font-size="14" font-weight="bold" font-family="serif">CDT</text>
+            </svg>
+            <span>Students</span>
+        </div>
+    </div>
+    <div class="topbar-right">
+        <a href="{{ url_for('instructor.export_excel') }}" class="btn btn-excel btn-sm">⬇ Download Excel</a>
+        <a href="{{ url_for('instructor.dashboard') }}" class="btn btn-outline btn-sm">← Back</a>
+        <a href="{{ url_for('auth.logout') }}" class="btn btn-outline btn-sm">Log Out</a>
+    </div>
+</nav>
+
+<main class="dashboard-main">
+    <div class="dashboard-header">
+        <h1>Registered Students</h1>
+        <p class="subtitle">{{ students|length }} student(s) across {{ by_class|length }} class(es)</p>
+    </div>
+
+    {% for cls_name, cls_students in by_class.items() %}
+    <section class="section-card" style="margin-bottom: 28px;">
+        <div class="section-header">
+            <div style="display:flex;align-items:center;gap:12px;">
+                <span class="class-header-badge">{{ cls_name }}</span>
+                <span style="font-size:13px;color:#7a8a9e;">{{ cls_students|length }} student(s)</span>
+            </div>
+            <a href="{{ url_for('instructor.export_excel') }}" class="btn btn-excel btn-sm">⬇ Excel</a>
+        </div>
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Full Name</th>
+                    <th>Email</th>
+                    <th>Registered</th>
+                    <th>Attempts</th>
+                    <th>Best Score</th>
+                    <th>Best %</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for s in cls_students %}
+                {% set submitted = s.attempts|selectattr('status','eq','submitted')|list %}
+                {% set best = submitted|max(attribute='score') if submitted else none %}
+                <tr>
+                    <td>{{ loop.index }}</td>
+                    <td><strong>{{ s.full_name }}</strong></td>
+                    <td>{{ s.email }}</td>
+                    <td>{{ s.created_at.strftime('%d %b %Y') }}</td>
+                    <td>{{ submitted|length }}</td>
+                    <td>
+                        {% if best %}{{ best.score }}/{{ best.total_questions }}
+                        {% else %}<span style="color:#999">—</span>{% endif %}
+                    </td>
+                    <td>
+                        {% if best and best.total_questions %}
+                            {% set pct = (best.score / best.total_questions * 100)|round|int %}
+                            <span class="score-badge {% if pct >= 70 %}pass{% elif pct >= 50 %}average{% else %}fail{% endif %}">
+                                {{ pct }}%
+                            </span>
+                        {% else %}
+                            <span style="color:#999">—</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </section>
+    {% else %}
+    <div class="section-card">
+        <p class="empty-msg">No students registered yet.</p>
+    </div>
+    {% endfor %}
+</main>
+{% endblock %}

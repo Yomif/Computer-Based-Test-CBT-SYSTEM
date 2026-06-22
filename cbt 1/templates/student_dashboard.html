@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block title %}Student Dashboard — CDT{% endblock %}
+{% block body_class %}app-page{% endblock %}
+
+{% block content %}
+<nav class="topbar">
+    <div class="topbar-left">
+        <div class="nav-logo">
+            <svg width="36" height="36" viewBox="0 0 64 64" fill="none">
+                <circle cx="32" cy="32" r="32" fill="#1a3a6c"/>
+                <text x="32" y="36" text-anchor="middle" fill="white" font-size="14" font-weight="bold" font-family="serif">CDT</text>
+            </svg>
+            <span>CDT Portal</span>
+        </div>
+    </div>
+    <div class="topbar-right">
+        <span class="nav-user">👤 {{ session.user_name }}</span>
+        <a href="{{ url_for('auth.logout') }}" class="btn btn-outline btn-sm">Log Out</a>
+    </div>
+</nav>
+
+<main class="dashboard-main">
+    <div class="dashboard-header">
+        <h1>Welcome, <strong>{{ user.full_name }}</strong></h1>
+        <p class="subtitle">
+            Computer-Based Testing System
+            {% if user.class_name %}
+            &nbsp;·&nbsp; <span style="color:#1a3a6c;font-weight:600;">📚 {{ user.class_name }}</span>
+            {% endif %}
+        </p>
+    </div>
+
+    {% if exam %}
+    <div class="exam-card">
+        <div class="exam-card-header">
+            <div class="exam-badge">ACTIVE EXAM</div>
+            <h2 class="exam-title">{{ exam.title }}</h2>
+            {% if exam.description %}
+            <p class="exam-desc">{{ exam.description }}</p>
+            {% endif %}
+        </div>
+
+        <div class="exam-info-grid">
+            <div class="exam-info-item">
+                <span class="info-icon">📋</span>
+                <div>
+                    <span class="info-label">Total Questions</span>
+                    <span class="info-value">{{ exam.question_count() }}</span>
+                </div>
+            </div>
+            <div class="exam-info-item">
+                <span class="info-icon">⏱</span>
+                <div>
+                    <span class="info-label">Time Allowed</span>
+                    <span class="info-value">{{ exam.time_limit_minutes }} Minutes</span>
+                </div>
+            </div>
+            <div class="exam-info-item">
+                <span class="info-icon">📅</span>
+                <div>
+                    <span class="info-label">Status</span>
+                    <span class="info-value status-active">Available</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="exam-instructions">
+            <h3>📌 Instructions</h3>
+            <ul>
+                <li>Read each question carefully before answering.</li>
+                <li>Select only <strong>one answer</strong> per question.</li>
+                <li>The timer begins as soon as you click <strong>Start Exam</strong>.</li>
+                <li>You <strong>cannot pause</strong> the exam once started.</li>
+                <li>Submit before the timer expires to save your answers.</li>
+                <li>Ensure you have a stable connection before starting.</li>
+            </ul>
+        </div>
+
+        <div class="start-section">
+            <p class="start-warning">⚠ Once started, the timer cannot be paused.</p>
+            <a href="{{ url_for('exam.start_exam', exam_id=exam.id) }}"
+               class="btn btn-start" onclick="return confirmStart()">
+                🚀 Start Exam
+            </a>
+        </div>
+    </div>
+
+    {% else %}
+    <div class="no-exam-card">
+        <div class="no-exam-icon">📭</div>
+        <h2>No Active Exam</h2>
+        <p>There is no exam available at this time.<br>
+           Please check back later or contact your instructor.</p>
+    </div>
+    {% endif %}
+</main>
+
+<script>
+function confirmStart() {
+    return confirm('Are you ready to begin the exam?\n\nThe timer will start immediately and cannot be paused.\n\nClick OK to continue.');
+}
+</script>
+{% endblock %}

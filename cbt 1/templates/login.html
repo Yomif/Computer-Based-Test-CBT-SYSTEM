@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}Login — CDT Examination System{% endblock %}
+{% block body_class %}auth-page{% endblock %}
+
+{% block content %}
+<div class="auth-bg">
+    <div class="auth-overlay"></div>
+
+    <div class="auth-card">
+        <!-- School Logo -->
+        <div class="school-logo-wrap">
+            <div class="school-logo">
+                <svg width="64" height="64" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <circle cx="32" cy="32" r="32" fill="#1a3a6c"/>
+                    <path d="M32 12 L52 24 L52 40 L32 52 L12 40 L12 24 Z" fill="none" stroke="#f4c430" stroke-width="2"/>
+                    <text x="32" y="36" text-anchor="middle" fill="white" font-size="14" font-weight="bold" font-family="serif">CDT</text>
+                </svg>
+            </div>
+            <div class="school-name">
+                <span class="school-title">CDT Examination Portal</span>
+                <span class="school-sub">Computer-Based Testing System</span>
+            </div>
+        </div>
+
+        <h2 class="auth-heading">Sign In to Your Account</h2>
+
+        {% if error %}
+        <div class="alert alert-error">
+            <span class="alert-icon">⚠</span> {{ error }}
+        </div>
+        {% endif %}
+
+        <form method="POST" action="{{ url_for('auth.login') }}" class="auth-form">
+            <div class="form-group">
+                <label for="email">Email Address</label>
+                <input type="email" id="email" name="email" placeholder="yourname@school.com"
+                       required autocomplete="email">
+            </div>
+            <div class="form-group">
+                <label for="password">Password</label>
+                <div class="password-wrap">
+                    <input type="password" id="password" name="password"
+                           placeholder="Enter your password" required autocomplete="current-password">
+                    <button type="button" class="toggle-pw" onclick="togglePassword('password', this)" title="Show/hide password">👁</button>
+                </div>
+            </div>
+            <button type="submit" class="btn btn-primary btn-full">Sign In</button>
+        </form>
+
+        <p class="auth-switch">
+            Don't have an account?
+            <a href="{{ url_for('auth.register') }}">Create one here</a>
+        </p>
+
+        <div class="auth-divider"></div>
+        <p class="auth-hint">Instructor login: use your assigned credentials</p>
+    </div>
+</div>
+{% endblock %}

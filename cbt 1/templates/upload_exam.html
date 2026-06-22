@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+{% block title %}Upload Exam — CDT{% endblock %}
+{% block body_class %}app-page instructor-page{% endblock %}
+
+{% block content %}
+<nav class="topbar">
+    <div class="topbar-left">
+        <div class="nav-logo">
+            <svg width="36" height="36" viewBox="0 0 64 64">
+                <circle cx="32" cy="32" r="32" fill="#1a3a6c"/>
+                <text x="32" y="36" text-anchor="middle" fill="white" font-size="14" font-weight="bold" font-family="serif">CDT</text>
+            </svg>
+            <span>Upload Exam</span>
+        </div>
+    </div>
+    <div class="topbar-right">
+        <a href="{{ url_for('instructor.dashboard') }}" class="btn btn-outline btn-sm">← Back</a>
+        <a href="{{ url_for('auth.logout') }}" class="btn btn-outline btn-sm">Log Out</a>
+    </div>
+</nav>
+
+<main class="dashboard-main">
+    <div class="dashboard-header">
+        <h1>Upload Exam Questions</h1>
+        <p class="subtitle">Create a new exam and set the timer for students</p>
+    </div>
+
+    {% if error %}
+    <div class="alert alert-error"><span class="alert-icon">⚠</span> {{ error }}</div>
+    {% endif %}
+    {% if success %}
+    <div class="alert alert-success"><span class="alert-icon">✓</span> {{ success }}
+        <a href="{{ url_for('instructor.dashboard') }}">View Dashboard →</a>
+    </div>
+    {% endif %}
+
+    <div class="upload-grid">
+        <!-- Upload Form -->
+        <div class="section-card">
+            <h2>Exam Settings</h2>
+            <form method="POST" enctype="multipart/form-data" class="upload-form">
+                <div class="form-group">
+                    <label for="title">Exam Title *</label>
+                    <input type="text" id="title" name="title"
+                           placeholder="e.g. Python Fundamentals Test 1" required>
+                </div>
+                <div class="form-group">
+                    <label for="description">Description (optional)</label>
+                    <textarea id="description" name="description" rows="3"
+                              placeholder="Brief description for students"></textarea>
+                </div>
+                <div class="form-group">
+                    <label for="time_limit">⏱ Time Limit (minutes)</label>
+                    <input type="number" id="time_limit" name="time_limit"
+                           value="30" min="1" max="180" required>
+                    <small>Students will see a live countdown timer during the exam.</small>
+                </div>
+                <div class="form-group">
+                    <label for="questions_file">Questions File (.txt) *</label>
+                    <div class="file-upload-area" onclick="document.getElementById('questions_file').click()">
+                        <div class="file-upload-icon">📄</div>
+                        <div class="file-upload-text">Click to choose a .txt file</div>
+                        <div class="file-upload-hint">or drag and drop here</div>
+                    </div>
+                    <input type="file" id="questions_file" name="questions_file"
+                           accept=".txt" style="display:none"
+                           onchange="updateFileName(this)">
+                    <div class="file-name" id="file-name">No file chosen</div>
+                </div>
+                <button type="submit" class="btn btn-primary btn-full">
+                    📤 Upload & Activate Exam
+                </button>
+            </form>
+        </div>
+
+        <!-- Format Guide -->
+        <div class="section-card format-guide">
+            <h2>📋 File Format Guide</h2>
+            <p>Your <code>.txt</code> file should follow this format exactly. Separate each question with a <strong>blank line</strong>.</p>
+            <div class="format-example">
+                <pre>Q: What is the capital of France?
+A: Berlin
+B: Paris
+C: Madrid
+D: Rome
+ANS: B
+
+Q: Which language is used for web styling?
+A: Python
+B: Java
+C: CSS
+D: SQL
+ANS: C
+
+Q: What does HTML stand for?
+A: Hyper Text Markup Language
+B: High Tech Modern Language
+C: Hyper Transfer Meta Links
+D: Home Tool Markup Language
+ANS: A</pre>
+            </div>
+            <div class="format-rules">
+                <h3>Rules:</h3>
+                <ul>
+                    <li><code>Q:</code> followed by the question text</li>
+                    <li><code>A: B: C: D:</code> for the four options</li>
+                    <li><code>ANS:</code> followed by A, B, C, or D</li>
+                    <li>Blank line between each question</li>
+                    <li>Minimum 2 options required per question</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</main>
+
+<script>
+function updateFileName(input) {
+    const name = input.files[0] ? input.files[0].name : 'No file chosen';
+    document.getElementById('file-name').textContent = name;
+    document.querySelector('.file-upload-text').textContent = name;
+}
+</script>
+{% endblock %}
